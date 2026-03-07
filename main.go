@@ -32,6 +32,12 @@ func main() {
 	result = fixQuotes(result)
 	result = fixArticles(result)
 
+	// // NEW: if you want to put each sentence on a new line
+	// result = strings.ReplaceAll(result, ". ", ".\n")
+	// result = strings.ReplaceAll(result, "! ", "!\n")
+	// result = strings.ReplaceAll(result, "? ", "?\n")
+	// not used in this exercise yet.
+
 	err = os.WriteFile(outputFile, []byte(result), 0644)
 	if err != nil {
 		fmt.Println("Error writing output file:", err)

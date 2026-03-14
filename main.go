@@ -24,19 +24,14 @@ func main() {
 	}
 
 	text := string(data)
-
 	words := strings.Fields(text)
 
+	// Apply transformations
 	words = handleCommands(words)
-	result := formatPunctuation(strings.Join(words, " "))
+	result := strings.Join(words, " ")
+	result = formatPunctuation(result)
 	result = fixQuotes(result)
 	result = fixArticles(result)
-
-	// // NEW: if you want to put each sentence on a new line
-	// result = strings.ReplaceAll(result, ". ", ".\n")
-	// result = strings.ReplaceAll(result, "! ", "!\n")
-	// result = strings.ReplaceAll(result, "? ", "?\n")
-	// not used in this exercise yet.
 
 	err = os.WriteFile(outputFile, []byte(result), 0644)
 	if err != nil {
@@ -47,7 +42,6 @@ func main() {
 
 func handleCommands(words []string) []string {
 	for i := 0; i < len(words); i++ {
-
 		switch words[i] {
 
 		case "(hex)":
@@ -97,11 +91,9 @@ func handleCommands(words []string) []string {
 				mode := ""
 				if strings.Contains(words[i], "up") {
 					mode = "up"
-				}
-				if strings.Contains(words[i], "low") {
+				} else if strings.Contains(words[i], "low") {
 					mode = "low"
-				}
-				if strings.Contains(words[i], "cap") {
+				} else if strings.Contains(words[i], "cap") {
 					mode = "cap"
 				}
 
@@ -109,14 +101,12 @@ func handleCommands(words []string) []string {
 					continue
 				}
 				numStr := strings.TrimRight(words[i+1], ")")
-
 				n, err := strconv.Atoi(numStr)
 				if err == nil {
 					start := i - n
 					if start < 0 {
 						start = 0
 					}
-
 					for j := start; j < i; j++ {
 						switch mode {
 						case "up":
@@ -129,10 +119,12 @@ func handleCommands(words []string) []string {
 					}
 				}
 
+				// Remove command and number
 				words = remove(words, i)
 				if i < len(words) {
 					words = remove(words, i)
 				}
+				i--
 			}
 		}
 	}
@@ -147,7 +139,6 @@ func capitalize(word string) string {
 
 	runes := []rune(word)
 	runes[0] = unicode.ToUpper(runes[0])
-
 	for i := 1; i < len(runes); i++ {
 		runes[i] = unicode.ToLower(runes[i])
 	}
@@ -160,55 +151,68 @@ func remove(slice []string, i int) []string {
 }
 
 func formatPunctuation(text string) string {
-
 	punct := ".,!?:;"
 	var result []rune
+	i := 0
 
-	for i, r := range text {
+	for i < len(text) {
+		r := rune(text[i])
 
 		// Remove space before punctuation
 		if strings.ContainsRune(punct, r) {
 			if len(result) > 0 && result[len(result)-1] == ' ' {
 				result = result[:len(result)-1]
 			}
+
 			result = append(result, r)
 
-			// Add space after punctuation if needed
+			// Always add a space after punctuation if not end of text
 			if i+1 < len(text) {
 				next := rune(text[i+1])
 
-				if next != ' ' && !strings.ContainsRune(punct, next) {
+				// Avoid multiple spaces: only append if next is not space
+				if next != ' ' {
 					result = append(result, ' ')
 				}
 			}
 
+			i++
 			continue
 		}
 
+		// Collapse multiple spaces
+		if r == ' ' {
+			if len(result) == 0 || result[len(result)-1] == ' ' {
+				i++
+				continue
+			}
+		}
+
 		result = append(result, r)
+		i++
 	}
 
 	return strings.TrimSpace(string(result))
 }
 
+// Fix spacing around single quotes
 func fixQuotes(text string) string {
-	text = strings.ReplaceAll(text, "' ", "'")
 	text = strings.ReplaceAll(text, " '", "'")
+	text = strings.ReplaceAll(text, "' ", " '")
 	return text
 }
 
+// Correct "a" → "an" before vowels/h
 func fixArticles(text string) string {
 	words := strings.Fields(text)
 
 	for i := 0; i < len(words)-1; i++ {
-		w := strings.ToLower(words[i])
-		next := strings.ToLower(words[i+1])
-
-		if w == "a" && len(next) > 0 {
-			first := next[0]
-
-			if strings.ContainsRune("aeiouh", rune(first)) {
-				if unicode.IsUpper(rune(words[i][0])) {
+		w := words[i]
+		next := words[i+1]
+		if strings.ToLower(w) == "a" && len(next) > 0 {
+			first := unicode.ToLower(rune(next[0]))
+			if strings.ContainsRune("aeiouh", first) {
+				if unicode.IsUpper(rune(w[0])) {
 					words[i] = "An"
 				} else {
 					words[i] = "an"

@@ -1,37 +1,36 @@
-# go-reloaded
+# Go Reloaded
 
-In this project, we are learning how to manipulate strings, characters and numbers. You will use some of your old functions made in your old repository. You will use them with the objective of making a simple text completion/editing/auto-correction tool.
+A command-line text-processing program written in Go. It reads an input text file, applies transformations, and writes the processed text to an output file.
 
-    Your project must be written in Go.
+## Features implemented
+- Convert hexadecimal values marked with (hex) to decimal.
+- Convert binary values marked with (bin) to decimal.
+- Apply uppercase (up), lowercase (low), or capitalisation (cap) to preceding words.
+- Apply case transformations to a specified number of preceding words.
+- Normalise common punctuation spacing.
+- Adjust quoted text and the indefinite article before vowel/h sounds.
 
-    The code should respect the good practices.
+## Requirements
+Go installed. The module version is specified in go.mod.
 
-    It is recommended to have test files for unit testing.
+## Run
+    go run . sample.txt output.txt
 
-The tool you are about to build will receive as arguments the name of a file containing a text that needs some modifications (the input) and the name of the file the modified text should be placed in (the output). Next is a list of possible modifications that your program should execute:
+The program expects an input path and an output path.
 
-    Every instance of (hex) should replace the word before with the decimal version of the word (in this case the word will always be a hexadecimal number). (Ex: "1E (hex) files were added" -> "30 files were added")
+## Example
+Input:
+    1E (hex) files were added. Ready, set, go (up)!
 
-    Every instance of (bin) should replace the word before with the decimal version of the word (in this case the word will always be a binary number). (Ex: "It has been 10 (bin) years" -> "It has been 2 years")
+Expected transformation:
+    30 files were added. Ready, set, GO!
 
-    Every instance of (up) converts the word before with the Uppercase version of it. (Ex: "Ready, set, go (up) !" -> "Ready, set, GO!")
+## Development checks
+    go test ./...
+    go vet ./...
 
-    Every instance of (low) converts the word before with the Lowercase version of it. (Ex: "I should stop SHOUTING (low)" -> "I should stop shouting")
+## Implementation
+The program uses Go's standard library for file handling, string manipulation, numeric conversion, and Unicode-aware character operations. Add tests for malformed commands, punctuation groups, Unicode input, and file errors before relying on it for arbitrary text.
 
-    Every instance of (cap) converts the word before with the capitalized version of it. (Ex: "Welcome to the Brooklyn bridge (cap)" -> "Welcome to the Brooklyn Bridge")
-
-        For (low), (up), (cap) if a number appears next to it, like so: (low, <number>) it turns the previously specified number of words in lowercase, uppercase or capitalized accordingly. (Ex: "This is so exciting (up, 2)" -> "This is SO EXCITING")
-
-    Every instance of the punctuations ., ,, !, ?, : and ; should be close to the previous word and with space apart from the next one. (Ex: "I was sitting over there ,and then BAMM !!" -> "I was sitting over there, and then BAMM!!").
-
-        Except if there are groups of punctuation like: ... or !?. In this case the program should format the text as in the following example: "I was thinking ... You were right" -> "I was thinking... You were right".
-
-    The punctuation mark ' will always be found with another instance of it and they should be placed to the right and left of the word in the middle of them, without any spaces. (Ex: "I am exactly how they describe me: ' awesome '" -> "I am exactly how they describe me: 'awesome'")
-
-        If there are more than one word between the two ' ' marks, the program should place the marks next to the corresponding words (Ex: "As Elton John said: ' I am the most well-known homosexual in the world '" -> "As Elton John said: 'I am the most well-known homosexual in the world'")
-
-    Every instance of a should be turned into an if the next word begins with a vowel (a, e, i, o, u) or a h. (Ex: "There it was. A amazing rock!" -> "There it was. An amazing rock!").
-
-Allowed packages
-
-    Standard Go packages are allowed.
+## Author
+Prince Ofuru Solomon — https://github.com/So-Prince

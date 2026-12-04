@@ -56,6 +56,7 @@ func processText(input string) (string, error) {
 }
 
 func handleCommands(words []string) ([]string, error) {
+	words = expandCommandPunctuation(words)
 	for i := 0; i < len(words); i++ {
 		switch words[i] {
 		case "(hex)", "(bin)":
@@ -107,6 +108,36 @@ func handleCommands(words []string) ([]string, error) {
 		}
 	}
 	return words, nil
+}
+
+func expandCommandPunctuation(words []string) []string {
+	expanded := make([]string, 0, len(words))
+	for _, word := range words {
+		commandEnd := -1
+		for _, command := range []string{"(hex)", "(bin)", "(up)", "(low)", "(cap)"} {
+			if strings.HasPrefix(word, command) {
+				commandEnd = len(command)
+				break
+			}
+		}
+		if commandEnd == -1 {
+			for _, prefix := range []string{"(up,", "(low,", "(cap,"} {
+				if strings.HasPrefix(word, prefix) {
+					commandEnd = strings.Index(word, ")") + 1
+					break
+				}
+			}
+		}
+		if commandEnd > 0 && commandEnd < len(word) {
+			suffix := word[commandEnd:]
+			if strings.Trim(suffix, ".,!?;:") == "" {
+				expanded = append(expanded, word[:commandEnd], suffix)
+				continue
+			}
+		}
+		expanded = append(expanded, word)
+	}
+	return expanded
 }
 
 func parseCountCommand(words []string, index int) (mode string, count, consumed int, matched bool, err error) {
@@ -197,12 +228,44 @@ func formatPunctuation(text string) string {
 	return strings.TrimSpace(string(result))
 }
 
-// fixQuotes preserves apostrophes and quote delimiters while removing
-// accidental spaces immediately inside a pair of single quotation marks.
+// fixQuotes removes accidental whitespace just inside paired single quotes
+// while preserving normal apostrophes in contractions such as "it's".
 func fixQuotes(text string) string {
-	text = strings.ReplaceAll(text, "' ", "'")
-	text = strings.ReplaceAll(text, " '", "'")
-	return text
+	runes := []rune(text)
+	result := make([]rune, 0, len(runes))
+	inQuote := false
+
+	for i := 0; i < len(runes); i++ {
+		current := runes[i]
+		if current != '\'' {
+			result = append(result, current)
+			continue
+		}
+
+		previousIsLetter := len(result) > 0 && unicode.IsLetter(result[len(result)-1])
+		nextIsLetter := i+1 < len(runes) && unicode.IsLetter(runes[i+1])
+		if previousIsLetter && nextIsLetter {
+			result = append(result, current)
+			continue
+		}
+
+		if !inQuote {
+			result = append(result, current)
+			inQuote = true
+			for i+1 < len(runes) && unicode.IsSpace(runes[i+1]) {
+				i++
+			}
+			continue
+		}
+
+		for len(result) > 0 && unicode.IsSpace(result[len(result)-1]) {
+			result = result[:len(result)-1]
+		}
+		result = append(result, current)
+		inQuote = false
+	}
+
+	return string(result)
 }
 
 func fixArticles(text string) string {

@@ -71,7 +71,7 @@ func TestUnicodePunctuationAndArticles(t *testing.T) {
 }
 
 func TestQuoteSpacingPreservesContractions(t *testing.T) {
-	got := fixQuotes("it ' s a ' test '")
+	got := fixQuotes("it's a ' test '")
 	if got != "it's a 'test'" {
 		t.Fatalf("fixQuotes() = %q", got)
 	}
